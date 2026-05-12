@@ -1,373 +1,224 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Moon — AI Study Assistant</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet" />
-  <style>
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Moon — AI Study Assistant</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 
-    :root {
-      --bg:            #0a0a0a;
-      --bg-panel:      #111111;
-      --bg-hover:      #1a1a1a;
-      --bg-input:      #141414;
-      --border:        rgba(255,255,255,0.08);
-      --border-active: rgba(255,255,255,0.18);
-      --green:         #00ff87;
-      --green-dim:     rgba(0,255,135,0.10);
-      --green-glow:    0 0 24px rgba(0,255,135,0.30);
-      --red:           rgba(255,80,80,0.85);
-      --text:          #f0f0f0;
-      --text-2:        #888;
-      --text-3:        #555;
-      --radius:        12px;
-      --mono:          'DM Mono', monospace;
-      --display:       'Syne', sans-serif;
-    }
+:root{
+  --bg:#000;
+  --bg-sidebar:#0d0d0d;
+  --bg-hover:#1a1a1a;
+  --bg-msg-user:#1e1e1e;
+  --bg-input:#141414;
+  --border:rgba(255,255,255,0.1);
+  --border-focus:rgba(255,255,255,0.25);
+  --text:#e5e5e5;
+  --text-2:#999;
+  --text-3:#555;
+  --font:'Inter',system-ui,sans-serif;
+}
 
-    html, body {
-      height: 100%;
-      background: var(--bg);
-      color: var(--text);
-      font-family: var(--display);
-      overflow: hidden;
-    }
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:var(--font);font-size:15px;line-height:1.6;overflow:hidden;}
 
-    /* ── Layout ── */
-    #app { display: flex; height: 100vh; width: 100%; position: relative; overflow: hidden; }
+#app{display:flex;height:100vh;width:100%;}
 
-    /* ── Sidebar ── */
-    #sidebar {
-      width: 272px;
-      flex-shrink: 0;
-      background: var(--bg-panel);
-      border-right: 1px solid var(--border);
-      display: flex;
-      flex-direction: column;
-      transition: transform .3s cubic-bezier(.16,1,.3,1), opacity .3s ease;
-      position: absolute;
-      left: 0; top: 0; bottom: 0;
-      z-index: 40;
-    }
-    #sidebar.hidden { transform: translateX(-100%); opacity: 0; pointer-events: none; }
+/* ── Sidebar ── */
+#sidebar{
+  width:260px;flex-shrink:0;
+  background:var(--bg-sidebar);
+  border-right:1px solid var(--border);
+  display:flex;flex-direction:column;
+  transition:transform .25s ease,opacity .25s ease;
+  z-index:50;
+}
+@media(max-width:1023px){
+  #sidebar{position:absolute;top:0;bottom:0;left:0;}
+  #sidebar.hidden{transform:translateX(-100%);opacity:0;pointer-events:none;}
+}
+@media(min-width:1024px){
+  #sidebar.hidden{width:0;overflow:hidden;border:none;}
+}
 
-    .sidebar-header {
-      padding: 16px;
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-    }
-    .sidebar-label { font-family: var(--mono); font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: var(--text-3); }
+.sb-head{padding:16px 12px 8px;display:flex;flex-direction:column;gap:2px;}
+.sb-brand{display:flex;align-items:center;gap:10px;padding:8px 10px;margin-bottom:6px;}
+.sb-brand-icon{width:28px;height:28px;background:#fff;border-radius:7px;display:flex;align-items:center;justify-content:center;}
+.sb-brand-icon svg{width:15px;height:15px;color:#000;}
+.sb-brand-name{font-size:15px;font-weight:600;}
+.sb-btn{
+  display:flex;align-items:center;gap:8px;width:100%;
+  padding:9px 10px;border-radius:8px;
+  background:transparent;border:none;color:var(--text-2);
+  font-family:var(--font);font-size:13px;cursor:pointer;
+  transition:background .15s,color .15s;text-align:left;
+}
+.sb-btn:hover{background:var(--bg-hover);color:var(--text);}
+.sb-divider{font-size:11px;font-weight:500;color:var(--text-3);letter-spacing:.07em;text-transform:uppercase;padding:14px 12px 4px;}
+#hist{flex:1;overflow-y:auto;padding:0 8px 12px;}
+.hi{
+  width:100%;background:transparent;border:none;border-radius:8px;
+  padding:9px 10px;text-align:left;cursor:pointer;font-family:var(--font);
+  transition:background .12s;display:block;
+}
+.hi:hover{background:var(--bg-hover);}
+.hi.on{background:#1c1c1c;}
+.hi-t{font-size:13px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.hi-d{font-size:11px;color:var(--text-3);margin-top:1px;}
+#no-hist{font-size:12px;color:var(--text-3);text-align:center;padding:28px 12px;display:none;}
+#hist::-webkit-scrollbar{width:3px;}
+#hist::-webkit-scrollbar-thumb{background:rgba(255,255,255,.07);border-radius:2px;}
 
-    #new-chat-btn {
-      margin: 12px;
-      width: calc(100% - 24px);
-      background: transparent;
-      border: 1px dashed var(--border);
-      color: var(--text-3);
-      border-radius: var(--radius);
-      padding: 9px 14px;
-      font-family: var(--mono);
-      font-size: 11px;
-      letter-spacing: .05em;
-      text-transform: uppercase;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      gap: 7px;
-      transition: all .2s ease;
-    }
-    #new-chat-btn:hover { border-color: rgba(0,255,135,.35); color: var(--green); background: var(--green-dim); }
+/* ── Main ── */
+#main{flex:1;display:flex;flex-direction:column;min-width:0;overflow:hidden;}
 
-    #history-list { flex: 1; overflow-y: auto; padding: 8px; display: flex; flex-direction: column; gap: 2px; }
-    .history-item {
-      width: 100%;
-      background: transparent;
-      border: 1px solid transparent;
-      border-radius: var(--radius);
-      padding: 10px 12px;
-      text-align: left;
-      cursor: pointer;
-      font-family: var(--mono);
-      transition: all .15s ease;
-    }
-    .history-item:hover { background: var(--bg-hover); color: var(--text); }
-    .history-item.active { background: var(--green-dim); border-color: rgba(0,255,135,.2); color: var(--green); }
-    .history-item .h-title { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: inherit; }
-    .history-item .h-date  { font-size: 10px; color: var(--text-3); margin-top: 2px; }
-    .history-item.active .h-date { color: rgba(0,255,135,.5); }
-    #history-empty { font-family: var(--mono); font-size: 11px; color: var(--text-3); text-align: center; padding: 32px 16px; display: none; }
+/* ── Header ── */
+#hdr{
+  display:flex;align-items:center;gap:8px;
+  padding:11px 16px;border-bottom:1px solid var(--border);
+  flex-shrink:0;background:var(--bg);
+}
+#hdr-name{flex:1;font-size:14px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.badge{font-size:11px;color:var(--text-3);border:1px solid var(--border);border-radius:6px;padding:3px 8px;flex-shrink:0;}
+.ib{
+  width:32px;height:32px;border-radius:7px;background:transparent;border:none;
+  color:var(--text-2);cursor:pointer;display:flex;align-items:center;justify-content:center;
+  transition:background .12s,color .12s;flex-shrink:0;
+}
+.ib:hover{background:var(--bg-hover);color:var(--text);}
+.ib svg{width:16px;height:16px;}
 
-    /* ── Main ── */
-    #main { flex: 1; display: flex; flex-direction: column; min-width: 0; overflow: hidden; margin-left: 0; }
+/* ── Messages ── */
+#msgs{flex:1;overflow-y:auto;padding:0;}
+#msgs::-webkit-scrollbar{width:4px;}
+#msgs::-webkit-scrollbar-thumb{background:rgba(255,255,255,.07);border-radius:2px;}
+#mi{max-width:720px;margin:0 auto;padding:32px 24px 16px;}
 
-    /* ── Header ── */
-    #header {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      padding: 12px 20px;
-      background: rgba(10,10,10,.95);
-      backdrop-filter: blur(20px);
-      border-bottom: 1px solid var(--border);
-      flex-shrink: 0;
-    }
-    .logo-mark { width: 32px; height: 32px; background: var(--green-dim); border: 1px solid rgba(0,255,135,.3); border-radius: 8px; display: flex; align-items: center; justify-content: center; color: var(--green); flex-shrink: 0; }
-    .logo-mark svg { width: 16px; height: 16px; }
-    #header-title { font-family: var(--display); font-weight: 700; font-size: 16px; letter-spacing: -.02em; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    #header-sub   { font-family: var(--mono); font-size: 11px; color: var(--text-3); letter-spacing: .05em; text-transform: uppercase; }
-    .badge { font-family: var(--mono); font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: var(--green); background: var(--green-dim); border: 1px solid rgba(0,255,135,.2); border-radius: 6px; padding: 3px 8px; flex-shrink: 0; }
+/* welcome */
+#wlc{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  min-height:55vh;text-align:center;padding:40px 16px;
+  animation:fu .35s ease both;
+}
+.wi{width:52px;height:52px;background:#fff;border-radius:12px;display:flex;align-items:center;justify-content:center;margin-bottom:20px;}
+.wi svg{width:26px;height:26px;color:#000;}
+.wt{font-size:26px;font-weight:600;letter-spacing:-.03em;margin-bottom:6px;}
+.ws{font-size:14px;color:var(--text-2);margin-bottom:32px;}
+.sugg{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%;max-width:400px;}
+.sc{
+  background:var(--bg-sidebar);border:1px solid var(--border);border-radius:10px;
+  padding:13px 14px;font-size:13px;color:var(--text-2);text-align:left;
+  cursor:pointer;transition:all .15s;font-family:var(--font);
+}
+.sc:hover{background:var(--bg-hover);border-color:var(--border-focus);color:var(--text);}
+.sc .em{font-size:17px;display:block;margin-bottom:7px;}
 
-    .icon-btn {
-      background: transparent;
-      border: 1px solid var(--border);
-      color: var(--text-2);
-      border-radius: 8px;
-      width: 34px; height: 34px;
-      display: flex; align-items: center; justify-content: center;
-      cursor: pointer;
-      flex-shrink: 0;
-      transition: all .15s ease;
-    }
-    .icon-btn:hover { background: var(--bg-hover); border-color: var(--border-active); color: var(--text); }
-    .icon-btn svg { width: 15px; height: 15px; }
+/* turns */
+.tu{margin-bottom:22px;animation:fu .2s ease both;}
+.tu-u{display:flex;justify-content:flex-end;}
+.tu-u .b{
+  background:var(--bg-msg-user);border-radius:18px 18px 4px 18px;
+  padding:11px 16px;max-width:72%;font-size:14px;color:var(--text);
+  line-height:1.65;word-break:break-word;
+}
+.tu-a{display:flex;gap:12px;align-items:flex-start;}
+.av{width:27px;height:27px;background:#fff;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;margin-top:3px;}
+.av svg{width:13px;height:13px;color:#000;}
+.tu-a .b{font-size:14px;color:var(--text);line-height:1.8;word-break:break-word;white-space:pre-wrap;padding-top:2px;}
 
-    /* ── Messages ── */
-    #messages {
-      flex: 1;
-      overflow-y: auto;
-      padding: 28px 24px;
-      display: flex;
-      flex-direction: column;
-      gap: 0;
-    }
+/* thinking */
+#tk{display:none;gap:12px;align-items:center;margin-bottom:18px;}
+#tk.on{display:flex;}
+.tk-av{width:27px;height:27px;background:#fff;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;}
+.tk-av svg{width:13px;height:13px;color:#000;}
+.dots{display:flex;gap:5px;padding-top:4px;}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--text-3);animation:bl 1.4s ease-in-out infinite;}
+.dot:nth-child(2){animation-delay:.22s;}
+.dot:nth-child(3){animation-delay:.44s;}
+@keyframes bl{0%,80%,100%{opacity:.2;transform:scale(.85)}40%{opacity:1;transform:scale(1)}}
 
-    /* Welcome */
-    #welcome {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      flex: 1;
-      text-align: center;
-      padding: 32px 16px;
-      animation: fadeUp .4s ease both;
-    }
-    .welcome-icon { width: 72px; height: 72px; background: linear-gradient(135deg,rgba(0,255,135,.1),rgba(0,255,135,.03)); border: 1px solid rgba(0,255,135,.2); border-radius: 20px; display: flex; align-items: center; justify-content: center; color: var(--green); box-shadow: var(--green-glow); margin-bottom: 20px; }
-    .welcome-icon svg { width: 30px; height: 30px; }
-    .welcome-title { font-family: var(--display); font-size: 30px; font-weight: 800; letter-spacing: -.04em; margin-bottom: 8px; }
-    .welcome-sub   { font-family: var(--mono); font-size: 12px; color: var(--text-3); letter-spacing: .03em; margin-bottom: 36px; }
+/* error */
+.eb{background:rgba(239,68,68,.07);border:1px solid rgba(239,68,68,.2);border-radius:8px;padding:10px 14px;font-size:13px;color:rgba(239,68,68,.9);margin-bottom:14px;display:none;}
+.eb.on{display:block;}
 
-    .suggestions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; max-width: 380px; }
-    .suggestion {
-      background: var(--bg-panel);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 14px 16px;
-      font-family: var(--mono);
-      font-size: 12px;
-      color: var(--text-2);
-      text-align: left;
-      cursor: pointer;
-      transition: all .2s ease;
-    }
-    .suggestion:hover { background: var(--bg-hover); border-color: var(--border-active); color: var(--text); transform: translateY(-2px); }
-    .suggestion .s-icon { font-size: 18px; display: block; margin-bottom: 8px; }
+/* ── Input ── */
+#ia{padding:10px 20px 20px;background:var(--bg);flex-shrink:0;}
+#ib{
+  max-width:720px;margin:0 auto;
+  background:var(--bg-input);border:1px solid var(--border);border-radius:14px;
+  padding:10px 10px 10px 16px;display:flex;align-items:flex-end;gap:8px;
+  transition:border-color .2s;
+}
+#ib:focus-within{border-color:var(--border-focus);}
+#ui{
+  flex:1;background:transparent;border:none;outline:none;
+  color:var(--text);font-family:var(--font);font-size:14px;
+  resize:none;min-height:44px;max-height:140px;line-height:1.6;caret-color:#fff;overflow-y:auto;
+}
+#ui::placeholder{color:var(--text-3);}
+#sb2{
+  width:36px;height:36px;border-radius:9px;background:#fff;border:none;
+  cursor:pointer;display:flex;align-items:center;justify-content:center;
+  flex-shrink:0;transition:background .12s;
+}
+#sb2:hover:not(:disabled){background:#ddd;}
+#sb2:disabled{background:#1e1e1e;cursor:not-allowed;}
+#sb2 svg{width:15px;height:15px;}
+#sb2:disabled svg{opacity:.25;}
+#fn{max-width:720px;margin:7px auto 0;font-size:11px;color:var(--text-3);text-align:center;}
 
-    /* Bubbles */
-    .msg-user {
-      display: flex;
-      justify-content: flex-end;
-      margin-bottom: 14px;
-      animation: fadeUp .25s ease both;
-    }
-    .msg-user .bubble {
-      background: rgba(255,255,255,.06);
-      border: 1px solid var(--border);
-      border-radius: 16px 16px 4px 16px;
-      padding: 12px 16px;
-      max-width: 70%;
-      font-size: 14px;
-      line-height: 1.65;
-      font-family: var(--display);
-      word-break: break-word;
-    }
-
-    .msg-ai {
-      display: flex;
-      gap: 12px;
-      margin-bottom: 20px;
-      align-items: flex-start;
-      animation: fadeUp .25s ease both;
-    }
-    .ai-avatar { width: 30px; height: 30px; background: var(--green-dim); border: 1px solid rgba(0,255,135,.25); border-radius: 8px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; color: var(--green); font-family: var(--display); font-size: 13px; font-weight: 700; }
-    .msg-ai .bubble { background: transparent; padding: 4px 0; max-width: 85%; font-size: 14px; line-height: 1.85; color: var(--text); font-family: var(--display); white-space: pre-wrap; word-break: break-word; }
-
-    /* Thinking */
-    #thinking { display: none; gap: 12px; align-items: center; margin-bottom: 16px; animation: fadeUp .2s ease both; }
-    #thinking.visible { display: flex; }
-    .dot-wrap { display: flex; gap: 4px; padding: 4px 0; }
-    .dot { width: 5px; height: 5px; background: var(--green); border-radius: 50%; animation: pulse 1.2s ease-in-out infinite; }
-    .dot:nth-child(2) { animation-delay: .2s; }
-    .dot:nth-child(3) { animation-delay: .4s; }
-    @keyframes pulse { 0%,100%{opacity:.2;transform:scale(.8)} 50%{opacity:1;transform:scale(1)} }
-
-    /* Error */
-    #error-box {
-      display: none;
-      background: rgba(255,80,80,.07);
-      border: 1px solid rgba(255,80,80,.25);
-      border-radius: var(--radius);
-      padding: 10px 14px;
-      font-family: var(--mono);
-      font-size: 12px;
-      color: var(--red);
-      margin-bottom: 12px;
-      animation: fadeUp .2s ease both;
-    }
-    #error-box.visible { display: block; }
-
-    /* ── Input area ── */
-    #input-area { padding: 12px 24px 20px; background: var(--bg); flex-shrink: 0; }
-    #input-wrap {
-      display: flex;
-      align-items: flex-end;
-      gap: 8px;
-      background: var(--bg-input);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 8px 8px 8px 16px;
-      transition: border-color .2s ease, box-shadow .2s ease;
-    }
-    #input-wrap:focus-within { border-color: rgba(0,255,135,.3); box-shadow: 0 0 0 3px rgba(0,255,135,.05); }
-
-    #user-input {
-      flex: 1;
-      background: transparent;
-      border: none;
-      outline: none;
-      color: var(--text);
-      font-family: var(--mono);
-      font-size: 14px;
-      resize: none;
-      min-height: 44px;
-      max-height: 130px;
-      line-height: 1.6;
-      caret-color: var(--green);
-      overflow-y: auto;
-    }
-    #user-input::placeholder { color: var(--text-3); }
-    #user-input::-webkit-scrollbar { width: 3px; }
-    #user-input::-webkit-scrollbar-thumb { background: rgba(255,255,255,.1); border-radius: 2px; }
-
-    #send-btn {
-      width: 38px; height: 38px;
-      background: var(--green);
-      color: #000;
-      border: none;
-      border-radius: 10px;
-      cursor: pointer;
-      display: flex; align-items: center; justify-content: center;
-      flex-shrink: 0;
-      transition: all .15s ease;
-    }
-    #send-btn:hover:not(:disabled) { background: #00e87a; box-shadow: var(--green-glow); transform: scale(1.05); }
-    #send-btn:disabled { background: rgba(0,255,135,.18); color: rgba(0,255,135,.35); cursor: not-allowed; }
-    #send-btn svg { width: 15px; height: 15px; }
-
-    #footer-note { font-family: var(--mono); font-size: 10px; color: var(--text-3); text-align: center; margin-top: 8px; letter-spacing: .03em; }
-
-    /* ── Animations ── */
-    @keyframes fadeUp { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
-
-    /* ── Scrollbar ── */
-    #messages::-webkit-scrollbar       { width: 4px; }
-    #messages::-webkit-scrollbar-track  { background: transparent; }
-    #messages::-webkit-scrollbar-thumb  { background: rgba(255,255,255,.08); border-radius: 2px; }
-    #messages::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,.15); }
-    #history-list::-webkit-scrollbar       { width: 3px; }
-    #history-list::-webkit-scrollbar-track  { background: transparent; }
-    #history-list::-webkit-scrollbar-thumb  { background: rgba(255,255,255,.08); border-radius: 2px; }
-
-    /* ── Responsive ── */
-    @media (min-width: 1024px) {
-      #sidebar { position: relative; transform: none !important; opacity: 1 !important; pointer-events: auto !important; }
-      #sidebar.hidden { transform: translateX(-100%) !important; opacity: 0 !important; pointer-events: none !important; }
-    }
-  </style>
+@keyframes fu{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+</style>
 </head>
 <body>
 <div id="app">
 
-  <!-- Sidebar -->
-  <aside id="sidebar" class="hidden">
-    <div class="sidebar-header">
-      <span class="sidebar-label">History</span>
-      <button class="icon-btn" id="close-sidebar-btn" title="Close">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg>
+  <aside id="sidebar">
+    <div class="sb-head">
+      <div class="sb-brand">
+        <div class="sb-brand-icon"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></div>
+        <span class="sb-brand-name">Moon</span>
+      </div>
+      <button class="sb-btn" id="ncb">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        New chat
       </button>
     </div>
-    <button id="new-chat-btn">
-      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-      New conversation
-    </button>
-    <div id="history-list">
-      <p id="history-empty">No conversations yet</p>
-    </div>
+    <div class="sb-divider">Recent</div>
+    <div id="hist"><p id="no-hist">No chats yet</p></div>
   </aside>
 
-  <!-- Main -->
   <div id="main">
-
-    <!-- Header -->
-    <div id="header">
-      <button class="icon-btn" id="toggle-sidebar-btn" title="History">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
+    <div id="hdr">
+      <button class="ib" id="tsb">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
       </button>
-      <div class="logo-mark">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-      </div>
-      <div style="flex:1;min-width:0;">
-        <div id="header-title">Moon</div>
-        <div id="header-sub">AI Study Assistant</div>
-      </div>
-      <span class="badge">Grok‑3‑mini</span>
-      <button class="icon-btn" id="new-chat-header-btn" title="New chat">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      <span id="hdr-name">Moon</span>
+      <span class="badge">Grok 3 mini</span>
+      <button class="ib" id="nchb" title="New chat">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 013 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
       </button>
     </div>
 
-    <!-- Messages -->
-    <div id="messages">
-      <!-- Welcome shown by JS -->
-    </div>
+    <div id="msgs"><div id="mi"></div></div>
 
-    <!-- Input -->
-    <div id="input-area">
-      <div id="input-wrap">
-        <textarea id="user-input" placeholder="Ask anything about your homework…" rows="1"></textarea>
-        <button id="send-btn" disabled>
+    <div id="ia">
+      <div id="ib">
+        <textarea id="ui" placeholder="Ask Moon anything…" rows="1"></textarea>
+        <button id="sb2" disabled>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
         </button>
       </div>
-      <p id="footer-note">Moon · Powered by Grok · For learning support only</p>
+      <div id="fn">Moon · Powered by Grok · For learning support only</div>
     </div>
-
   </div>
 </div>
 
 <script>
-// ─── Config ───────────────────────────────────────────────────────────────────
-// ⚠️  Move this to an environment variable / backend proxy before going public!
-const GROK_API_KEY = 'xai-fwQcK7b4jamhHoqEqC42WZNHbWgjXPyo5Y9mAS59YiCi1tKoAB0jrmNUBhbVo0X7qQmvKXwQD4xY3tSz';
-const GROK_MODEL   = 'grok-3-mini';
-const GROK_URL     = 'https://api.x.ai/v1/chat/completions';
-
-const SYSTEM_GUIDE = `You are Moon, a friendly study tutor for school students.
+const SYS=`You are Moon, a friendly study tutor for school students.
 Rules:
 - Keep answers SHORT and SIMPLE (3-5 sentences max unless a step-by-step is needed).
 - Use plain language a 12-year-old can understand.
@@ -376,297 +227,131 @@ Rules:
 - Never ask for personal information.
 - Stay focused on education only.`;
 
-const SUGGESTIONS = [
-  { icon: '🔬', label: 'Explain photosynthesis',    query: 'Explain photosynthesis' },
-  { icon: '➗', label: 'Solve 3x + 5 = 20',         query: 'Solve 3x + 5 = 20' },
-  { icon: '📜', label: 'Summarize World War II',     query: 'Summarize World War II' },
-  { icon: '✍️', label: 'How to write a good essay?', query: 'How to write a good essay?' },
+const SUGG=[
+  {e:'🔬',l:'Explain photosynthesis',q:'Explain photosynthesis'},
+  {e:'➗',l:'Solve 3x + 5 = 20',q:'Solve 3x + 5 = 20'},
+  {e:'📜',l:'Summarize World War II',q:'Summarize World War II'},
+  {e:'✍️',l:'How to write a good essay?',q:'How to write a good essay?'},
 ];
 
-// ─── State ────────────────────────────────────────────────────────────────────
-let conversations  = JSON.parse(localStorage.getItem('moon-convs') || '[]');
-let activeConvId   = null;
-let isThinking     = false;
+let convs=JSON.parse(localStorage.getItem('mc')||'[]');
+let aid=null,busy=false;
 
-function saveConversations() {
-  localStorage.setItem('moon-convs', JSON.stringify(conversations));
+const save=()=>localStorage.setItem('mc',JSON.stringify(convs));
+const uid=()=>Math.random().toString(36).slice(2)+Date.now().toString(36);
+const fmt=d=>{const x=new Date(d);return x.toLocaleDateString('en-US',{month:'short',day:'numeric'})+' · '+x.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});};
+const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+
+async function grok(msgs){
+  const r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:[{role:'system',content:SYS},...msgs]})});
+  const d=await r.json();
+  if(!r.ok)throw new Error(d.error||'Error '+r.status);
+  return d.reply;
 }
 
-function generateId() {
-  return Math.random().toString(36).slice(2) + Date.now().toString(36);
-}
+const mi=document.getElementById('mi');
+const msgs=document.getElementById('msgs');
+const ui=document.getElementById('ui');
+const sb2=document.getElementById('sb2');
+const hn=document.getElementById('hdr-name');
+const hist=document.getElementById('hist');
+const noHist=document.getElementById('no-hist');
+const sb=document.getElementById('sidebar');
 
-function formatDate(iso) {
-  const d = new Date(iso);
-  return d.toLocaleDateString('en-US', { month:'short', day:'numeric' })
-       + ' · '
-       + d.toLocaleTimeString('en-US', { hour:'numeric', minute:'2-digit' });
-}
-
-// ─── Grok API ─────────────────────────────────────────────────────────────────
-async function askGrok(history) {
-  const res = await fetch(GROK_URL, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'Authorization': `Bearer ${GROK_API_KEY}`,
-    },
-    body: JSON.stringify({
-      model: GROK_MODEL,
-      max_tokens: 1024,
-      messages: [
-        { role: 'system', content: SYSTEM_GUIDE },
-        ...history,
-      ],
-    }),
-  });
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({}));
-    throw new Error(err?.error?.message || `Grok error ${res.status}`);
-  }
-  const data = await res.json();
-  return data.choices[0].message.content;
-}
-
-// ─── DOM refs ─────────────────────────────────────────────────────────────────
-const sidebar        = document.getElementById('sidebar');
-const historyList    = document.getElementById('history-list');
-const historyEmpty   = document.getElementById('history-empty');
-const messagesEl     = document.getElementById('messages');
-const userInput      = document.getElementById('user-input');
-const sendBtn        = document.getElementById('send-btn');
-const headerTitle    = document.getElementById('header-title');
-const errorBox       = document.createElement('div');
-errorBox.id = 'error-box';
-
-// ─── Sidebar toggle ───────────────────────────────────────────────────────────
-document.getElementById('toggle-sidebar-btn').addEventListener('click', () => {
-  sidebar.classList.toggle('hidden');
-});
-document.getElementById('close-sidebar-btn').addEventListener('click', () => {
-  sidebar.classList.add('hidden');
+document.getElementById('tsb').addEventListener('click',()=>{
+  if(window.innerWidth>=1024){sb.classList.toggle('hidden');}
+  else{sb.classList.toggle('hidden');}
 });
 
-// ─── New chat ─────────────────────────────────────────────────────────────────
-function startNewConversation() {
-  activeConvId = null;
-  sidebar.classList.add('hidden');
-  renderMessages();
-  headerTitle.textContent = 'Moon';
-  renderHistory();
-}
-document.getElementById('new-chat-btn').addEventListener('click', startNewConversation);
-document.getElementById('new-chat-header-btn').addEventListener('click', startNewConversation);
+function newChat(){aid=null;hn.textContent='Moon';rh();rm();if(window.innerWidth<1024)sb.classList.add('hidden');}
+document.getElementById('ncb').addEventListener('click',newChat);
+document.getElementById('nchb').addEventListener('click',newChat);
 
-// ─── Render history list ──────────────────────────────────────────────────────
-function renderHistory() {
-  historyList.innerHTML = '';
-  historyList.appendChild(historyEmpty);
-  if (conversations.length === 0) {
-    historyEmpty.style.display = 'block';
-    return;
-  }
-  historyEmpty.style.display = 'none';
-  const sorted = [...conversations].sort((a,b) => new Date(b.date) - new Date(a.date));
-  sorted.forEach(conv => {
-    const btn = document.createElement('button');
-    btn.className = 'history-item' + (conv.id === activeConvId ? ' active' : '');
-    btn.innerHTML = `<div class="h-title">${escHtml(conv.title)}</div><div class="h-date">${formatDate(conv.date)}</div>`;
-    btn.addEventListener('click', () => {
-      activeConvId = conv.id;
-      sidebar.classList.add('hidden');
-      renderMessages();
-      renderHistory();
-      headerTitle.textContent = conv.title;
-    });
-    historyList.appendChild(btn);
+function rh(){
+  hist.innerHTML='';hist.appendChild(noHist);
+  if(!convs.length){noHist.style.display='block';return;}
+  noHist.style.display='none';
+  [...convs].sort((a,b)=>new Date(b.date)-new Date(a.date)).forEach(c=>{
+    const b=document.createElement('button');
+    b.className='hi'+(c.id===aid?' on':'');
+    b.innerHTML=`<div class="hi-t">${esc(c.title)}</div><div class="hi-d">${fmt(c.date)}</div>`;
+    b.onclick=()=>{aid=c.id;hn.textContent=c.title;rh();rm();if(window.innerWidth<1024)sb.classList.add('hidden');};
+    hist.appendChild(b);
   });
 }
 
-// ─── Render messages ──────────────────────────────────────────────────────────
-function renderMessages() {
-  messagesEl.innerHTML = '';
-
-  const conv = conversations.find(c => c.id === activeConvId);
-  const msgs = conv ? conv.messages : [];
-
-  if (!conv) {
-    // Welcome screen
-    const welcome = document.createElement('div');
-    welcome.id = 'welcome';
-    welcome.innerHTML = `
-      <div class="welcome-icon">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-      </div>
-      <h1 class="welcome-title">Hey, I'm Moon.</h1>
-      <p class="welcome-sub">Your AI study assistant, powered by Grok.</p>
-      <div class="suggestions">
-        ${SUGGESTIONS.map(s => `
-          <button class="suggestion" data-query="${escAttr(s.query)}">
-            <span class="s-icon">${s.icon}</span>${escHtml(s.label)}
-          </button>`).join('')}
-      </div>`;
-    messagesEl.appendChild(welcome);
-
-    welcome.querySelectorAll('.suggestion').forEach(btn => {
-      btn.addEventListener('click', () => send(btn.dataset.query));
-    });
+function rm(){
+  mi.innerHTML='';
+  const c=convs.find(x=>x.id===aid);
+  if(!c){
+    const w=document.createElement('div');w.id='wlc';
+    w.innerHTML=`<div class="wi"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></div>
+<h1 class="wt">What can I help with?</h1>
+<p class="ws">Your AI study assistant, powered by Grok.</p>
+<div class="sugg">${SUGG.map(s=>`<button class="sc" data-q="${esc(s.q)}"><span class="em">${s.e}</span>${esc(s.l)}</button>`).join('')}</div>`;
+    mi.appendChild(w);
+    w.querySelectorAll('.sc').forEach(b=>b.addEventListener('click',()=>send(b.dataset.q)));
     return;
   }
-
-  msgs.forEach(m => appendBubble(m.role, m.content, false));
-
-  // Thinking + error placeholders
-  const thinkingEl = document.createElement('div');
-  thinkingEl.id = 'thinking';
-  thinkingEl.innerHTML = `
-    <div class="ai-avatar">M</div>
-    <div class="dot-wrap"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>`;
-  messagesEl.appendChild(thinkingEl);
-
-  errorBox.className = 'grok-error';
-  messagesEl.appendChild(errorBox);
-
-  if (isThinking) thinkingEl.classList.add('visible');
-  scrollBottom();
+  c.messages.forEach(m=>ab(m.role,m.content,false));
+  ap();scrollD();
 }
 
-function appendBubble(role, content, animate = true) {
-  const thinkingEl = document.getElementById('thinking');
-  const wrapper = document.createElement('div');
-  wrapper.className = role === 'user' ? 'msg-user' : 'msg-ai';
-  if (animate) wrapper.style.animation = 'fadeUp .25s ease both';
+function ap(){
+  const t=document.createElement('div');t.id='tk';
+  t.innerHTML=`<div class="tk-av"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></div><div class="dots"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>`;
+  mi.appendChild(t);if(busy)t.classList.add('on');
+  const e=document.createElement('div');e.id='eb';e.className='eb';mi.appendChild(e);
+}
 
-  if (role === 'user') {
-    wrapper.innerHTML = `<div class="bubble">${escHtml(content)}</div>`;
-  } else {
-    wrapper.innerHTML = `<div class="ai-avatar">M</div><div class="bubble">${escHtml(content)}</div>`;
+function ab(role,content,anim=true){
+  const tk=document.getElementById('tk');
+  const d=document.createElement('div');
+  d.className='tu '+(role==='user'?'tu-u':'tu-a');
+  if(role==='user'){d.innerHTML=`<div class="b">${esc(content)}</div>`;}
+  else{d.innerHTML=`<div class="av"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></div><div class="b">${esc(content)}</div>`;}
+  tk?mi.insertBefore(d,tk):mi.appendChild(d);
+  if(anim)scrollD();
+}
+
+const scrollD=()=>msgs.scrollTo({top:msgs.scrollHeight,behavior:'smooth'});
+const setTk=(on)=>{const t=document.getElementById('tk');if(t)on?t.classList.add('on'):t.classList.remove('on');};
+const showE=(m)=>{const e=document.getElementById('eb');if(e){e.textContent='⚠️  '+m;e.classList.add('on');scrollD();}};
+const hideE=()=>{const e=document.getElementById('eb');if(e)e.classList.remove('on');};
+
+async function send(text){
+  const q=(text??ui.value).trim();if(!q||busy)return;
+  ui.value='';ar();sb2.disabled=true;busy=true;hideE();
+  if(window.innerWidth<1024)sb.classList.add('hidden');
+
+  if(!aid){
+    aid=uid();
+    const t=q.length>44?q.slice(0,44)+'…':q;
+    convs.push({id:aid,title:t,date:new Date().toISOString(),messages:[]});
+    hn.textContent=t;
   }
+  const c=convs.find(x=>x.id===aid);
+  c.messages.push({role:'user',content:q});c.date=new Date().toISOString();save();
 
-  if (thinkingEl) {
-    messagesEl.insertBefore(wrapper, thinkingEl);
-  } else {
-    messagesEl.appendChild(wrapper);
-  }
-  scrollBottom();
+  const w=document.getElementById('wlc');
+  if(w){mi.innerHTML='';ap();}
+  ab('user',q);setTk(true);rh();
+
+  const history=c.messages.slice(-10).map(m=>({role:m.role==='user'?'user':'assistant',content:m.content}));
+  try{
+    const rep=await grok(history);
+    c.messages.push({role:'assistant',content:rep});c.date=new Date().toISOString();save();
+    setTk(false);ab('assistant',rep);
+  }catch(err){setTk(false);showE(err.message||'Something went wrong.');}
+  finally{busy=false;sb2.disabled=!ui.value.trim();rh();}
 }
 
-function scrollBottom() {
-  messagesEl.scrollTo({ top: messagesEl.scrollHeight, behavior: 'smooth' });
-}
+function ar(){ui.style.height='auto';ui.style.height=Math.min(ui.scrollHeight,140)+'px';}
+ui.addEventListener('input',()=>{ar();sb2.disabled=!ui.value.trim()||busy;});
+ui.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send();}});
+sb2.addEventListener('click',()=>send());
 
-// ─── Send message ─────────────────────────────────────────────────────────────
-async function send(text) {
-  const q = (text ?? userInput.value).trim();
-  if (!q || isThinking) return;
-
-  userInput.value = '';
-  autoResize();
-  setThinking(true);
-  hideError();
-  sidebar.classList.add('hidden');
-
-  // Create or find conversation
-  if (!activeConvId) {
-    activeConvId = generateId();
-    const title  = q.length > 42 ? q.slice(0, 42) + '…' : q;
-    const conv   = { id: activeConvId, title, date: new Date().toISOString(), messages: [] };
-    conversations.push(conv);
-    headerTitle.textContent = title;
-  }
-
-  const conv = conversations.find(c => c.id === activeConvId);
-  conv.messages.push({ role: 'user', content: q });
-  conv.date = new Date().toISOString();
-  saveConversations();
-
-  // Render user bubble immediately
-  const welcome = document.getElementById('welcome');
-  if (welcome) {
-    messagesEl.innerHTML = '';
-    const thinkingEl = document.createElement('div');
-    thinkingEl.id = 'thinking';
-    thinkingEl.classList.add('visible');
-    thinkingEl.innerHTML = `
-      <div class="ai-avatar">M</div>
-      <div class="dot-wrap"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>`;
-    errorBox.className = 'grok-error';
-    messagesEl.appendChild(thinkingEl);
-    messagesEl.appendChild(errorBox);
-  }
-  appendBubble('user', q);
-  renderHistory();
-
-  const thinkEl = document.getElementById('thinking');
-  if (thinkEl) thinkEl.classList.add('visible');
-
-  // Build history for Grok
-  const history = conv.messages.slice(-10).map(m => ({
-    role: m.role === 'user' ? 'user' : 'assistant',
-    content: m.content,
-  }));
-
-  try {
-    const reply = await askGrok(history);
-    conv.messages.push({ role: 'assistant', content: reply });
-    conv.date = new Date().toISOString();
-    saveConversations();
-    if (thinkEl) thinkEl.classList.remove('visible');
-    appendBubble('assistant', reply);
-  } catch (err) {
-    if (thinkEl) thinkEl.classList.remove('visible');
-    showError(err.message || 'Something went wrong. Please try again.');
-  } finally {
-    setThinking(false);
-    renderHistory();
-  }
-}
-
-function setThinking(val) {
-  isThinking = val;
-  sendBtn.disabled = val || !userInput.value.trim();
-}
-
-function showError(msg) {
-  errorBox.textContent = '⚠️  ' + msg;
-  errorBox.classList.add('visible');
-  scrollBottom();
-}
-function hideError() {
-  errorBox.classList.remove('visible');
-}
-
-// ─── Input auto-resize ────────────────────────────────────────────────────────
-function autoResize() {
-  userInput.style.height = 'auto';
-  userInput.style.height = Math.min(userInput.scrollHeight, 130) + 'px';
-}
-
-userInput.addEventListener('input', () => {
-  autoResize();
-  sendBtn.disabled = !userInput.value.trim() || isThinking;
-});
-
-userInput.addEventListener('keydown', e => {
-  if (e.key === 'Enter' && !e.shiftKey) {
-    e.preventDefault();
-    send();
-  }
-});
-
-sendBtn.addEventListener('click', () => send());
-
-// ─── Helpers ──────────────────────────────────────────────────────────────────
-function escHtml(str) {
-  return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-}
-function escAttr(str) {
-  return str.replace(/"/g,'&quot;');
-}
-
-// ─── Boot ─────────────────────────────────────────────────────────────────────
-renderHistory();
-renderMessages();
+rh();rm();
 </script>
 </body>
 </html>
